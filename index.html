@@ -1,0 +1,736 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوعة الحب — قيس بن الملوح | عرض تفاعلي</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700;800&display=swap');
+
+    :root {
+      --bg-deep: #0b0907;
+      --bg-card: rgba(24, 19, 15, 0.9);
+      --gold: #dfb163;
+      --gold-soft: rgba(223, 177, 99, 0.25);
+      --text-main: #f5efe6;
+      --text-muted: #c2b6a6;
+      --border: rgba(223, 177, 99, 0.22);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Cairo', system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(223, 177, 99, 0.14), transparent 45%),
+        radial-gradient(circle at 15% 80%, rgba(140, 74, 42, 0.16), transparent 50%),
+        var(--bg-deep);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-poetry { font-family: 'Amiri', Georgia, serif; }
+
+    .glass-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      border-radius: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .gold-badge {
+      background: rgba(223, 177, 99, 0.12);
+      border: 1px solid rgba(223, 177, 99, 0.35);
+      color: var(--gold);
+    }
+
+    .slide-enter {
+      animation: fadeSlide 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(14px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    canvas.scene-canvas {
+      width: 100%;
+      height: 240px;
+      display: block;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #120e0b 0%, #1d1510 58%, #2b1e14 100%);
+      border: 1px solid rgba(223, 177, 99, 0.25);
+    }
+
+    @media (min-width: 768px) {
+      canvas.scene-canvas.hero-canvas { height: 290px; }
+    }
+
+    .slide-pill {
+      transition: all 0.2s ease;
+    }
+    .slide-pill.active {
+      background: var(--gold);
+      color: #16100a;
+      font-weight: 800;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(223, 177, 99, 0.35);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: #1f1812;
+      color: var(--gold);
+      border: 1px solid var(--gold);
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-weight: 700;
+      z-index: 999;
+      opacity: 0;
+      transition: all 0.3s ease;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-7">
+    <!-- الشريط العلوي -->
+    <header class="glass-card p-4 sm:p-5 mb-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="gold-badge text-xs px-3 py-1 rounded-full font-bold">الشعر الأموي • البحر الطويل</span>
+            <span id="slideCounter" class="text-xs text-amber-200/80 font-semibold">الشريحة 1 من 12</span>
+          </div>
+          <h1 class="font-poetry text-2xl sm:text-3xl font-bold text-amber-300 mt-1">لوعة الحب — قيس بن الملوّح</h1>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="copySourceBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/35 transition">
+            نسخ كود الصفحة
+          </button>
+          <button id="fullscreenBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 hover:bg-amber-300 text-stone-950 transition">
+            ملء الشاشة
+          </button>
+        </div>
+      </div>
+
+      <!-- شريط التقدم -->
+      <div class="w-full h-2 rounded-full bg-stone-800 overflow-hidden">
+        <div id="progressBar" class="h-full bg-gradient-to-l from-amber-300 to-amber-500 transition-all duration-300" style="width: 8.33%"></div>
+      </div>
+
+      <!-- أزرار أرقام الشرائح -->
+      <nav id="slidePills" aria-label="التنقل بين الشرائح" class="flex items-center gap-1.5 overflow-x-auto pb-1"></nav>
+    </header>
+
+    <!-- منطقة الشريحة النشطة -->
+    <main id="slideStage" class="glass-card p-5 sm:p-8 slide-enter"></main>
+
+    <!-- أزرار السابق والتالي -->
+    <footer class="mt-4 flex items-center justify-between gap-3">
+      <button id="prevBtn" type="button" class="flex-1 sm:flex-initial px-6 py-3 rounded-2xl font-bold bg-stone-900 hover:bg-stone-800 text-amber-200 border border-amber-400/30 disabled:opacity-40 disabled:cursor-not-allowed transition">
+        ← الشريحة السابقة
+      </button>
+      <div class="hidden sm:block text-xs text-stone-400">
+        استخدم الأسهم ← / → للتنقل السريع
+      </div>
+      <button id="nextBtn" type="button" class="flex-1 sm:flex-initial px-6 py-3 rounded-2xl font-bold bg-amber-400 hover:bg-amber-300 text-stone-950 disabled:opacity-40 disabled:cursor-not-allowed transition">
+        الشريحة التالية →
+      </button>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // بيانات الشرائح الـ 12 ملتزمة حرفياً بالمحتوى المرسل
+    const SLIDES = [
+      {
+        type: 'intro',
+        title: 'الشريحة 1: حياة الشاعر، المدخل، وقصة اللقاء الأول',
+        poet: 'قيس بن الملوّح (ت 65هـ)',
+        bio: 'شاعر غزل أموي من المتيمين من أهل نجد، لُقّب بالمجنون لهيامه في حبّ (ليلى بنت سعد)، وكان قد عشق كلّ منهما الآخر منذ نعومة أظفاره، وعندما كبرا حجبها أبوها فهام على وجهه عازفاً عن الناس ينشد الأشعار في حبّها، إلى أن عُثر عليه ميتاً في أحد الوديان. له ديوان شعر مطبوع أُخذ منه هذا النص.',
+        entrance: 'الحبّ شعور سامٍ يرتقي بالنفس البشرية لتبلغ من القداسة منزلةً عظيمة. وقد امتاز أبناء عذرة بأنّهم «قومٌ إذا عشقوا ماتوا». وهذه حال شاعرنا الذي يبثّ أشجانه لحناً من ألحان المحبّين.',
+        firstMeeting: 'في مراعي نجد وبين الكثبان، نشأ قيس وليلى وهما طفلان يرعيان الغنم معاً، فتبادلا نظرات البراءة الأولى التي تحوّلت في الوجدان إلى عهدٍ لا يمحوه الزمان؛ فلمّا اشتدّ عودهما وحُجبت ليلى بقرار أهلها، بقي ذلك اللقاء الأول شعلةً تضيء عزلته وتُلهِم قصائده.',
+        animType: 'meeting3d'
+      },
+      {
+        type: 'verse',
+        number: 1,
+        verse: 'أَلا لا أَرى وادي المِياهِ يُثِيبُ ... وَلا النَّفسُ عَن وادي المِياهِ تَطِيبُ',
+        explanation: 'إنّ وادي المياه لا يجود عليّ بوصال محبوبتي ليلى، كما أنّ قلبي لا يهنأ بالبعد عن هذا المكان لأنّه مكان أجنبيّ.',
+        explanationColor: '#7dd3fc',
+        accent: '#38bdf8',
+        question: 'ما دلالة «أَلا» الاستفتاحية وتكرار النفي في الشطرين؟',
+        options: [
+          'تنبيه السامع وتأكيد استحالة السلوى أو الرضا بالبعد عن وادي المياه',
+          'التعبير عن الفرح بانتهاء الرحلة والوصول إلى ديار جديدة',
+          'السخرية من أهل الوادي لعدم استقبالهم الشاعر'
+        ],
+        answer: 0,
+        answerNote: '«أَلا» أداة استفتاح وتنبيه، وتكرار النفي يبرز عمق الحرمان وحنين النفس الذي لا يهدأ.',
+        animType: 'valley'
+      },
+      {
+        type: 'verse',
+        number: 2,
+        verse: 'أُحِبُّ هُبوطَ الوادِيَينِ وَإِنَّني ... لَمُشتَهَرٌ بِالوادِيَينِ غَرِيبُ',
+        explanation: 'أعشق المجيء إلى هذين الواديين، وإنّ كلّ الناس تعرفني بأنّي رجلٌ غريبٌ عن هذا المكان.',
+        explanationColor: '#f9a8d4',
+        accent: '#ec4899',
+        question: 'ما المفارقة الشعورية في قوله «مُشتَهَرٌ ... غَرِيبُ»؟',
+        options: [
+          'مفارقة بين اشتهار اسمه بقصته وبين إحساسه بالغربة والوحشة في المكان',
+          'مفارقة بين غناه المادي وفقره اللغوي',
+          'مفارقة بين السفر بحراً والترحال جواً'
+        ],
+        answer: 0,
+        answerNote: 'طباق/مفارقة وجدانية عميقة: شهرته بالحب لم تمنحه أُنساً، بل زادت إحساسه بالغربة.',
+        animType: 'twovalleys'
+      },
+      {
+        type: 'verse',
+        number: 3,
+        verse: 'وَإِن الكَثيبَ الفَردَ مِن جانِبِ الحِمى ... إِلَيَّ وَإِن لَم آتِهِ لَحَبيبُ',
+        explanation: 'إنّ تلك التلّة الرمليّة المجاورة لديار ليلى ذات مكانٍ كبير في قلبي وإنْ لم أنزل بها.',
+        explanationColor: '#fde047',
+        accent: '#eab308',
+        question: 'لماذا أحبّ الشاعر «الكَثيبَ الفَردَ» رغم عدم نزوله به؟',
+        options: [
+          'لأنه مجاور لديار ليلى فصار رمزاً لمكانتها في قلبه',
+          'لأنه أعلى جبل في الجزيرة العربية',
+          'لوجود عين ماء عذبة تجري في قمته'
+        ],
+        answer: 0,
+        answerNote: 'الارتباط المكاني بالمحبوب يضفي قداسةً على الجماد حتى من غير لقاء مباشر.',
+        animType: 'dune'
+      },
+      {
+        type: 'verse',
+        number: 4,
+        verse: 'وَلا خَيرَ في الدُّنيا إِذا أَنتَ لَم تَزُر ... حَبيباً وَلَم يَطرَب إِلَيكَ حَبيبُ',
+        explanation: 'لا فائدة مرجوّة من هذه الدنيا إذا لم تصل مَن تُحبّه، ولا خير فيها إذا لم يأنس المحبوب بوصالك له.',
+        explanationColor: '#86efac',
+        accent: '#22c55e',
+        question: 'ما الشرط المزدوج الذي يبني عليه الشاعر قيمة الحياة في البيت؟',
+        options: [
+          'الزيارة المتبادلة والطرب المتبادل بين المحبّين',
+          'جمع المال وبناء القصور في البادية',
+          'الابتعاد عن الناس والاعتزال التام'
+        ],
+        answer: 0,
+        answerNote: 'الوصال الحقيقي عند الشاعر لا يكتمل بزيارة من طرف واحد، بل بأُنس وطرب متبادل.',
+        animType: 'visit'
+      },
+      {
+        type: 'verse',
+        number: 5,
+        verse: 'جَرى السَّيلُ فَاِستَبكانيَ السَّيلُ إِذ جَرى ... وَفاضَت لَهُ مِن مُقلَتيَّ غُروبُ',
+        explanation: 'عندما رأيتُ مياه السّيل تتدفّق اندفعتِ الأحزان من قلبي وانهمرت الدموع الغزيرة من عيوني.',
+        explanationColor: '#67e8f9',
+        accent: '#06b6d4',
+        question: 'ما الصورة البيانية في «اِستَبكانيَ السَّيلُ»؟',
+        options: [
+          'استعارة مكنية؛ إذ شبّه السيل بإنسان يستدعي البكاء ويحفّز الدموع',
+          'تشبيه بليغ؛ إذ شبّه العين ببحر هادئ',
+          'كناية عن الفرح والسرور الغامر'
+        ],
+        answer: 0,
+        answerNote: 'تدفق السيل استثار لوعة الشاعر فجعل دموعه تفيض كأنّ السيل استبكاه.',
+        animType: 'flood'
+      },
+      {
+        type: 'verse',
+        number: 6,
+        verse: 'وَكَم زَفرَةٍ لي لَو عَلى البَحرِ أَشرَقَت ... لَأَنشَفَهُ حَرٌّ لَها وَلَهيبُ',
+        explanation: 'وما أكثر أنفاسي الحارّة التي لو أصابت البحر لجفّت ماؤه من شدّة لهيبها وحرّها.',
+        explanationColor: '#fca5a5',
+        accent: '#ef4444',
+        question: 'ما الغرض البلاغي لـ «كَم» الخبرية والمبالغة في البيت؟',
+        options: [
+          'تكثير الزفرات وتجسيم شدّة اللوعة حتى تفوق اتساع البحر',
+          'تحديد عدد الزفرات بدقة حسابية',
+          'التشكيك في وجود البحر'
+        ],
+        answer: 0,
+        answerNote: 'المبالغة الكونية (تجفيف البحر بحرارة الزفرة) تعبّر عن طاقة الألم التي لا تحتملها الطبيعة.',
+        animType: 'seaheat'
+      },
+      {
+        type: 'verse',
+        number: 7,
+        verse: 'وَلَو أَنَّ ما بي بِالحَصى فَلَقَ الحَصى ... وَبِالرّيحِ لَم يُسمَع لَهُنَّ هُبوبُ',
+        explanation: 'لو أنّ ما بي من ألم الحبّ أصاب الحجرَ لتفتّت، ولو داخل الرّياح لأوقفها عن الحركة.',
+        explanationColor: '#fdba74',
+        accent: '#f97316',
+        question: 'كيف تتدرّج قوة الألم في البيت بين الحصى والريح؟',
+        options: [
+          'يشقّ صلابة الحصى ويُخرس حركة الريح العاصفة',
+          'يُليّن الحصى ويزيد سرعة الريح',
+          'لا يؤثر في أي منهما'
+        ],
+        answer: 0,
+        answerNote: 'أسلوب الشرط بـ «لو» يبيّن أن قلب الشاعر يحتمل ما تعجز عنه الصخور والرياح.',
+        animType: 'stoneswind'
+      },
+      {
+        type: 'verse',
+        number: 8,
+        verse: 'وَأَلقى مِنَ الحُبِّ المُبَرِّحِ لَوعَةً ... لَها بَينَ جِلدي وَالعِظامِ دَبيبُ',
+        explanation: 'وأواجه من هذا الحبّ المؤلم حرقةً شديدةً تمشي في جسمي وبين أضلعي.',
+        explanationColor: '#c4b5fd',
+        accent: '#8b5cf6',
+        question: 'ماذا توحي كلمة «دَبيبُ» في وصف اللوعة؟',
+        options: [
+          'تسرّب الألم الخفيّ المستمرّ الذي يتغلغل في أعماق الجسد',
+          'زوال الألم بسرعة وسهولة',
+          'برودة الجسد وطمأنينته'
+        ],
+        answer: 0,
+        answerNote: '«دبيب» تصوّر اللوعة ككائن خفيّ يدبّ في مسام الجسد فلا يترك موضعاً دون أثر.',
+        animType: 'emberpulse'
+      },
+      {
+        type: 'verse',
+        number: 9,
+        verse: 'أُحِبُّكِ يا لَيلى غَراماً وَعِشقَةً ... وَلَيسَ أَتاني في الوِصالِ نَصيبُ',
+        explanation: 'أحبّكِ حبّاً يصل إلى مرتبة العشق، ولكن ليس لي حظّ في لقياكِ ووصالكِ.',
+        explanationColor: '#f0abfc',
+        accent: '#d946ef',
+        question: 'ما أثر الجمع بين «غَراماً وَعِشقَةً» بعد «أُحِبُّكِ»؟',
+        options: [
+          'تأكيد بلوغ الحبّ أقصى درجاته مع بقاء الحرمان من الوصال',
+          'بيان أن الحبّ مجرّد إعجاب عابر',
+          'الإشارة إلى تحقق الوصال الكامل'
+        ],
+        answer: 0,
+        answerNote: 'تتوالى ألفاظ الوجد لتبرز التناقض بين عِظم العشق وغياب النصيب من اللقاء.',
+        animType: 'starorbit'
+      },
+      {
+        type: 'verse',
+        number: 10,
+        verse: 'أُحِبُّكِ يا لَيلى مَحَبَّةَ عاشِقٍ ... أَهاجَ الهَوى في القَلبِ مِنهُ لَهيبُ',
+        explanation: 'أحبّكِ كعاشقٍ أشعلتْ نيرُ الشّوق الحبّ في نفسه وفؤاده وكيانه.',
+        explanationColor: '#fb7185',
+        accent: '#e11d48',
+        question: 'ما دلالة إسناد «أَهاجَ» إلى «الهَوى» وتوليد «لَهيبُ» في القلب؟',
+        options: [
+          'تصوير الشوق كجذوة متّقدة تحرّك كيان العاشق وتضرم وجدانه',
+          'الدعوة إلى نسيان المحبوب',
+          'تهدئة حرارة القلب بالكامل'
+        ],
+        answer: 0,
+        answerNote: 'إيقاد الهوى في القلب يجعل الحبّ قوّة داخلية متجدّدة لا تخبو.',
+        animType: 'flameheart'
+      },
+      {
+        type: 'verse',
+        number: 11,
+        verse: 'أُحِبُّكِ حَتّى يَبعَثَ اللَهُ خَلقَهُ ... وَلَي مِنكِ في يَومِ الحِسابِ حَسيبُ',
+        explanation: 'إنّ حبّي لكِ مستمرّ إلى قيام السّاعة، وعندي من العشق لكِ ما يكفيني لذاك اليوم.',
+        explanationColor: '#fcd34d',
+        accent: '#f59e0b',
+        question: 'بماذا يختم الشاعر قصيدته في هذا البيت؟',
+        options: [
+          'بإضفاء طابع الخلود والقداسة على حبه حتى يوم البعث والحساب',
+          'بإعلان تراجعه عن عهده',
+          'بالشكوى من طول القصيدة'
+        ],
+        answer: 0,
+        answerNote: 'يرفع قيس عاطفته من حدود الزمن الدنيوي إلى أفق الخلود والوفاء الأبدي.',
+        animType: 'eternity'
+      },
+      {
+        type: 'prosody',
+        title: 'الشريحة 12: التقطيع العروضي (البحر الطويل) والخاتمة',
+        verse: 'أُحِبُّكِ حَتّى يَبعَثَ اللَهُ خَلقَهُ ... وَلَي مِنكِ في يَومِ الحِسابِ حَسيبُ',
+        meter: 'البحر الطويل',
+        pattern: 'فَعُولُنْ مَفَاعِيلُنْ فَعُولُنْ مَفَاعِلُنْ // فَعُولُنْ مَفَاعِيلُنْ فَعُولُنْ مَفَاعِلُنْ',
+        scans: [
+          { seg: 'أُحِبْبُكِ', tf: 'فَعُولُنْ' },
+          { seg: 'حَتْتى يَبْعَثَلْ', tf: 'مَفَاعِيلُنْ' },
+          { seg: 'لاهُ خَلْقَهُ', tf: 'فَعُولُنْ' },
+          { seg: 'وَلَي مِنكِ', tf: 'مَفَاعِلُنْ' },
+          { seg: 'فِي يَومِلْ', tf: 'فَعُولُنْ' },
+          { seg: 'حِسَابِ حَسِيبُ', tf: 'مَفَاعِيلُنْ' }
+        ],
+        outro: 'هكذا تبقى «لوعة الحب» شهادةً خالدة على صدق الوجدان العربي؛ حيث يلتقي صفاء اللفظ بعمق المعنى، ويظلّ وفاء قيس لليلى مرآةً لوفاء الكلمة حين تسمو فوق الزمان والمكان.'
+      }
+    ];
+
+    let currentIndex = 0;
+    let animFrameId = null;
+    const answeredState = {};
+
+    const stage = document.getElementById('slideStage');
+    const pillsContainer = document.getElementById('slidePills');
+    const counterEl = document.getElementById('slideCounter');
+    const progressEl = document.getElementById('progressBar');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+    }
+
+    function renderPills() {
+      pillsContainer.innerHTML = '';
+      SLIDES.forEach((s, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `slide-pill shrink-0 px-3 py-1.5 rounded-xl text-xs border border-amber-400/25 bg-stone-900/80 text-stone-200 ${idx === currentIndex ? 'active' : ''}`;
+        btn.textContent = idx === 0 ? '1 • المدخل' : idx === SLIDES.length - 1 ? '12 • العروض' : `${idx + 1}`;
+        btn.addEventListener('click', () => goToSlide(idx));
+        pillsContainer.appendChild(btn);
+      });
+    }
+
+    function renderSlide() {
+      const s = SLIDES[currentIndex];
+      counterEl.textContent = `الشريحة ${currentIndex + 1} من ${SLIDES.length}`;
+      progressEl.style.width = `${((currentIndex + 1) / SLIDES.length) * 100}%`;
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex === SLIDES.length - 1;
+      renderPills();
+
+      stage.classList.remove('slide-enter');
+      void stage.offsetWidth;
+      stage.classList.add('slide-enter');
+
+      if (s.type === 'intro') {
+        stage.innerHTML = `
+          <div class="space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-400/20 pb-4">
+              <div>
+                <p class="text-xs uppercase tracking-wider text-amber-300/80 font-bold">التمهيد والتعريف</p>
+                <h2 class="font-poetry text-2xl sm:text-3xl font-bold text-amber-300">${s.title}</h2>
+              </div>
+              <span class="gold-badge px-4 py-1.5 rounded-full text-sm font-bold">${s.poet}</span>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-4">
+              <div class="p-4 rounded-2xl bg-stone-950/60 border border-amber-400/20">
+                <h3 class="text-amber-300 font-bold mb-2">حياة الشاعر</h3>
+                <p class="text-stone-200 leading-relaxed text-sm sm:text-base">${s.bio}</p>
+              </div>
+              <div class="p-4 rounded-2xl bg-stone-950/60 border border-amber-400/20 space-y-3">
+                <div>
+                  <h3 class="text-amber-300 font-bold mb-1">مدخل إلى النص</h3>
+                  <p class="text-stone-200 leading-relaxed text-sm sm:text-base">${s.entrance}</p>
+                </div>
+                <div class="pt-2 border-t border-amber-400/15">
+                  <h3 class="text-amber-300 font-bold mb-1">قصة اللقاء الأول</h3>
+                  <p class="text-stone-300 leading-relaxed text-sm">${s.firstMeeting}</p>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between text-xs text-amber-200/80 mb-2">
+                <span>مشهد ثلاثي الأبعاد تفاعلي — نجد واللقاء الأول</span>
+                <span>حرّك المؤشر أو المس الشاشة</span>
+              </div>
+              <canvas id="sceneCanvas" class="scene-canvas hero-canvas"></canvas>
+            </div>
+          </div>
+        `;
+      } else if (s.type === 'verse') {
+        const saved = answeredState[currentIndex];
+        stage.innerHTML = `
+          <div class="space-y-5">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <span class="gold-badge px-3.5 py-1 rounded-full text-xs font-bold">الشريحة ${currentIndex + 1} • البيت رقم (${s.number})</span>
+              <span class="text-xs text-stone-400">شرح ملوّن + سؤال تفاعلي + أنيميشن</span>
+            </div>
+
+            <!-- البيت الشعري -->
+            <div class="p-5 sm:p-6 rounded-2xl bg-gradient-to-l from-amber-500/10 via-stone-950/80 to-stone-950/80 border border-amber-400/30 text-center">
+              <p class="font-poetry text-2xl sm:text-3xl md:text-4xl font-bold text-amber-200 leading-loose">${s.verse}</p>
+            </div>
+
+            <!-- الشرح بلون مميز مختلف -->
+            <div class="p-4 sm:p-5 rounded-2xl bg-stone-950/75 border-r-4" style="border-color: ${s.explanationColor};">
+              <div class="text-xs font-extrabold mb-1.5" style="color: ${s.explanationColor};">شرح البيت (${s.number})</div>
+              <p class="text-base sm:text-lg font-semibold leading-relaxed" style="color: ${s.explanationColor};">${s.explanation}</p>
+            </div>
+
+            <!-- السؤال التفاعلي -->
+            <div class="p-4 sm:p-5 rounded-2xl bg-stone-900/70 border border-amber-400/20 space-y-3">
+              <h3 class="font-bold text-amber-300 text-base sm:text-lg">سؤال تفكير وبلاغة: ${s.question}</h3>
+              <div class="grid gap-2">
+                ${s.options.map((opt, idx) => {
+                  let cls = 'bg-stone-950/80 border-stone-700 text-stone-200 hover:border-amber-400/60';
+                  if (saved !== undefined) {
+                    if (idx === s.answer) cls = 'bg-emerald-950/80 border-emerald-400 text-emerald-200 font-bold';
+                    else if (idx === saved) cls = 'bg-rose-950/80 border-rose-400 text-rose-200';
+                  }
+                  return `<button type="button" data-opt="${idx}" class="quiz-option w-full text-right p-3.5 rounded-xl border text-sm sm:text-base transition ${cls}">${opt}</button>`;
+                }).join('')}
+              </div>
+              <div id="answerFeedback" class="${saved !== undefined ? '' : 'hidden'} p-3.5 rounded-xl bg-amber-500/10 border border-amber-400/30 text-sm text-amber-100">
+                ${s.answerNote}
+              </div>
+            </div>
+
+            <!-- أنيميشن البيت -->
+            <div>
+              <div class="text-xs text-stone-400 mb-2">أنيميشن توضيحي لمعنى البيت (${s.number})</div>
+              <canvas id="sceneCanvas" class="scene-canvas"></canvas>
+            </div>
+          </div>
+        `;
+
+        stage.querySelectorAll('.quiz-option').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const chosen = Number(btn.dataset.opt);
+            answeredState[currentIndex] = chosen;
+            if (chosen === s.answer) {
+              showToast('إجابة موفقة! أحسنت');
+            } else {
+              showToast('راجع الشرح وتم إظهار الإجابة الصحيحة');
+            }
+            renderSlide();
+          });
+        });
+      } else {
+        stage.innerHTML = `
+          <div class="space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-400/20 pb-4">
+              <h2 class="font-poetry text-2xl sm:text-3xl font-bold text-amber-300">${s.title}</h2>
+              <span class="gold-badge px-4 py-1.5 rounded-full text-sm font-bold">${s.meter}</span>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-stone-950/70 border border-amber-400/25 text-center">
+              <p class="text-xs text-amber-300/80 font-bold mb-2">البيت المختار للتقطيع (البيت 11)</p>
+              <p class="font-poetry text-2xl sm:text-3xl text-amber-200 font-bold">${s.verse}</p>
+              <div class="mt-4 p-3 rounded-xl bg-amber-500/10 border border-dashed border-amber-400/50 text-amber-200 text-xs sm:text-sm font-bold" dir="ltr">
+                ${s.pattern}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              ${s.scans.map(item => `
+                <div class="p-3.5 rounded-2xl bg-stone-900/80 border border-amber-400/20 text-center">
+                  <div class="font-poetry text-lg text-amber-100 font-bold mb-1">${item.seg}</div>
+                  <div class="text-xs font-extrabold text-amber-400">${item.tf}</div>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-amber-500/15 to-stone-950 border border-amber-400/35">
+              <h3 class="text-amber-300 font-bold text-lg mb-2">خاتمة</h3>
+              <p class="font-poetry text-xl sm:text-2xl text-stone-100 leading-relaxed">${s.outro}</p>
+            </div>
+          </div>
+        `;
+      }
+
+      startCanvasAnimation(s);
+    }
+
+    function startCanvasAnimation(slide) {
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      const canvas = document.getElementById('sceneCanvas');
+      if (!canvas) return;
+
+      const ctx = canvas.getContext('2d');
+      let pointerX = 0.5;
+      let pointerY = 0.5;
+
+      const resize = () => {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      resize();
+
+      const updatePointer = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        pointerX = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        pointerY = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+      };
+
+      canvas.onmousemove = updatePointer;
+      canvas.ontouchmove = updatePointer;
+
+      const accent = slide.accent || '#dfb163';
+      const particles = Array.from({ length: 34 }, (_, i) => ({
+        x: (i * 37) % 100,
+        y: (i * 23) % 100,
+        r: 1.5 + (i % 3),
+        speed: 0.25 + (i % 5) * 0.08
+      }));
+
+      let t = 0;
+      const draw = () => {
+        t += 0.02;
+        const w = canvas.getBoundingClientRect().width;
+        const h = canvas.getBoundingClientRect().height;
+        ctx.clearRect(0, 0, w, h);
+
+        // نجوم خافتة
+        for (const p of particles) {
+          const px = ((p.x / 100) * w + Math.sin(t + p.r) * 8) % w;
+          const py = ((p.y / 100) * h * 0.65);
+          ctx.fillStyle = `rgba(253, 230, 138, ${0.25 + 0.35 * Math.sin(t * 1.7 + p.r)})`;
+          ctx.beginPath();
+          ctx.arc(px, py, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // كثبان رملية
+        const tilt = (pointerX - 0.5) * 32;
+        ctx.fillStyle = 'rgba(120, 76, 42, 0.35)';
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.quadraticCurveTo(w * 0.35 + tilt, h * 0.52 + (pointerY - 0.5) * 14, w * 0.72, h * 0.74);
+        ctx.quadraticCurveTo(w * 0.9, h * 0.84, w, h * 0.66);
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+
+        if (slide.animType === 'meeting3d') {
+          // مشهد 3D مبسط للقاء الأول بين قيس وليلى
+          const cx = w * 0.5;
+          const cy = h * 0.62;
+          const rot = Math.sin(t * 0.9) * 18 + tilt * 0.6;
+
+          ctx.strokeStyle = 'rgba(223, 177, 99, 0.25)';
+          ctx.beginPath();
+          ctx.ellipse(cx, cy + 16, 120 + Math.abs(rot) * 0.4, 24, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // قيس
+          ctx.fillStyle = '#dfb163';
+          ctx.beginPath();
+          ctx.arc(cx - 56 + rot * 0.35, cy - 26, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillRect(cx - 65 + rot * 0.35, cy - 12, 18, 34);
+
+          // ليلى
+          ctx.fillStyle = '#f9a8d4';
+          ctx.beginPath();
+          ctx.arc(cx + 56 - rot * 0.35, cy - 26, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillRect(cx + 47 - rot * 0.35, cy - 12, 18, 34);
+
+          // قوس الوصال الذهبي
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.75)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(cx - 44 + rot * 0.35, cy - 6);
+          ctx.quadraticCurveTo(cx, cy - 58 - Math.sin(t * 2) * 8, cx + 44 - rot * 0.35, cy - 6);
+          ctx.stroke();
+        } else if (slide.animType === 'flood') {
+          // سيل متدفق
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 3;
+          for (let i = 0; i < 9; i++) {
+            const y = h * 0.25 + i * 18;
+            ctx.beginPath();
+            for (let x = 0; x <= w; x += 18) {
+              const yy = y + Math.sin(x * 0.035 - t * 4 + i) * 9;
+              if (x === 0) ctx.moveTo(x, yy);
+              else ctx.lineTo(x, yy);
+            }
+            ctx.stroke();
+          }
+        } else if (slide.animType === 'seaheat' || slide.animType === 'flameheart' || slide.animType === 'emberpulse') {
+          // لهيب ونبض دافئ
+          const pulse = 1 + Math.sin(t * 3.5) * 0.16;
+          const grad = ctx.createRadialGradient(w * 0.5, h * 0.55, 6, w * 0.5, h * 0.55, 95 * pulse);
+          grad.addColorStop(0, accent);
+          grad.addColorStop(1, 'transparent');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(w * 0.5, h * 0.55, 95 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // موجات شاعرية متناغمة لبقية الأبيات
+          for (let k = 0; k < 3; k++) {
+            ctx.strokeStyle = accent;
+            ctx.globalAlpha = 0.85 - k * 0.25;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            for (let x = 0; x <= w; x += 12) {
+              const y = h * 0.52 + Math.sin(x * 0.025 + t * (1.8 + k * 0.4) + k) * (16 + k * 7);
+              if (x === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        animFrameId = requestAnimationFrame(draw);
+      };
+      draw();
+    }
+
+    function goToSlide(idx) {
+      if (idx < 0 || idx >= SLIDES.length) return;
+      currentIndex = idx;
+      renderSlide();
+    }
+
+    prevBtn.addEventListener('click', () => goToSlide(currentIndex - 1));
+    nextBtn.addEventListener('click', () => goToSlide(currentIndex + 1));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') goToSlide(currentIndex + 1);
+      if (e.key === 'ArrowRight') goToSlide(currentIndex - 1);
+    });
+
+    document.getElementById('copySourceBtn').addEventListener('click', () => {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const ta = document.createElement('textarea');
+      ta.value = htmlContent;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('تم نسخ كود index.html بالكامل');
+      } catch (err) {
+        showToast('تعذّر النسخ التلقائي، انسخ من المحرر');
+      }
+      document.body.removeChild(ta);
+    });
+
+    document.getElementById('fullscreenBtn').addEventListener('click', async () => {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch (err) {
+        showToast('وضع ملء الشاشة غير مدعوم هنا');
+      }
+    });
+
+    renderSlide();
+  </script>
+</body>
+</html>
+```
